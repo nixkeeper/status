@@ -180,13 +180,14 @@ def _source(part, gh, cache, before):
     """What nixkeeper's last sync read from a source (index.json's
     "sources"): a note while it's used. Not used, or no longer named: yellow,
     then red once another sync doesn't use it either, by the part the last
-    check found (before: {key: part}), which says since which sync. None when
-    index.json can't be read (the sync's own row says so; this never turns a
-    digest's row grey)."""
+    check found (before: {key: part}), which says since which sync. When
+    index.json can't be read, that part again, or None (the sync's own row
+    says so; this never turns a digest's row grey)."""
     try:
         index = _read(gh, cache, checks.DASHBOARD + "index.json")
     except Unavailable:
-        return None
+        # Not known to be used again: a failed read doesn't close its issue.
+        return None if part["optional"] else before.get(part["key"])
     key, label = part["key"], part["label"]
     found = (index.get("sources") or {}).get(key)
     if not found and part["optional"]:
@@ -223,16 +224,18 @@ def _count(part, gh, cache):
     """A total of history.json's newest day against the days before it."""
     history = _read(gh, cache, checks.DASHBOARD + "history.json")
     key, label = part["key"], part["label"]
-    points = history.get("points") or []
-    if not points or points[-1].get(key) is None:
+    try:
+        *days, n = [p.get(key) for p in history["points"][-COUNT_DAYS - 1 :]]
+        days = [d for d in days if d is not None]
+        usual = median(days) if len(days) >= COUNT_DAYS_NEEDED else None
+        off = 100 * (n - usual) / usual if usual else 0
+        said = f"{n:,} {label}"
+    except (AttributeError, KeyError, TypeError, ValueError):
+        # No days, no such count, or another shape.
         return _part("count", YELLOW, f"{label}: not in the page's history")
-    n = points[-1][key]
-    days = [p[key] for p in points[-COUNT_DAYS - 1 : -1] if p.get(key) is not None]
-    usual = median(days) if len(days) >= COUNT_DAYS_NEEDED else None
     if not usual:
-        return _part("count", GREEN, f"{n:,} {label}")
-    off = 100 * (n - usual) / usual
-    text = f"{n:,} {label}, usually {usual:,.0f}"
+        return _part("count", GREEN, said)
+    text = f"{said}, usually {usual:,.0f}"
     if abs(off) <= part["limit"]:
         return _part("count", GREEN, text)
     text += f" ({off:+.0f}% from the last two weeks): is the data right?"
@@ -371,17 +374,17 @@ def check_row(row, gh, now, cache, before=None):
 
 def _last_unused(gh):
     """The sources the last check found unused, {key: part}, from the
-    status.json it published; {} when that can't be read."""
+    status.json it published; {} when that can't be read, or has another
+    shape."""
     try:
-        last = gh.get(checks.LAST_STATUS)
-    except Unavailable:
+        return {
+            p["key"]: p
+            for row in gh.get(checks.LAST_STATUS)["rows"]
+            for p in row["parts"]
+            if p.get("unusedSince")
+        }
+    except (Unavailable, AttributeError, KeyError, TypeError):
         return {}
-    return {
-        p["key"]: p
-        for row in last.get("rows") or []
-        for p in row["parts"]
-        if p.get("unusedSince")
-    }
 
 
 def check(gh, now=None, rows=None):

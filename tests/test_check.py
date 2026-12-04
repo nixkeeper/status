@@ -191,8 +191,21 @@ class Source(unittest.TestCase):
             second["rows"][0]["parts"][0]["text"],
             "OSV: not used, too old (since the sync of 2026-10-18 06:16 UTC)",
         )
+        # index.json unreadable for an hour: still not used.
+        gh = FakeGitHub(files={checks.LAST_STATUS: second})
+        unread = check.check(gh, NOW, rows)
+        self.assertEqual(unread["rows"][0]["parts"], second["rows"][0]["parts"])
+        third = again(unread, "2026-10-18T09:16:21+00:00")
+        self.assertEqual(third["state"], check.RED)
         used = again(second, "2026-10-18T12:16:21+00:00", {"used": True})
         self.assertNotIn("unusedSince", used["rows"][0]["parts"][0])
+
+    def test_last_status_of_another_shape(self):
+        rows = [{**checks.ROWS[0], "parts": [self.part]}]
+        for last in ([], {}, {"rows": None}, {"rows": [1]}, {"rows": [{}]}):
+            gh = self.sources(osv={"used": False, "why": "too old"})
+            gh.files[checks.LAST_STATUS] = last
+            self.assertEqual(check.check(gh, NOW, rows)["state"], check.YELLOW)
 
     def test_a_branch_between_cycles(self):
         part = checks.source("branch:x", "x", str, optional=True)
@@ -240,6 +253,13 @@ class Count(unittest.TestCase):
     def test_missing(self):
         self.assertEqual(self.found()["state"], check.YELLOW)
         self.assertEqual(one(self.part, FakeGitHub())["state"], check.UNKNOWN)
+
+    def test_another_shape(self):
+        url = checks.DASHBOARD + "history.json"
+        days = [{"vulnerable": "650"}] * 15
+        for history in ([], {}, {"points": {}}, {"points": [1]}, {"points": days}):
+            row = one(self.part, FakeGitHub(files={url: history}))
+            self.assertEqual(row["state"], check.YELLOW, history)
 
 
 class Problems(unittest.TestCase):
