@@ -202,7 +202,8 @@ class Source(unittest.TestCase):
 
     def test_last_status_of_another_shape(self):
         rows = [{**checks.ROWS[0], "parts": [self.part]}]
-        for last in ([], {}, {"rows": None}, {"rows": [1]}, {"rows": [{}]}):
+        number = {"rows": [{"parts": [{"key": "osv", "unusedSince": 1}]}]}
+        for last in ([], {}, {"rows": None}, {"rows": [1]}, {"rows": [{}]}, number):
             gh = self.sources(osv={"used": False, "why": "too old"})
             gh.files[checks.LAST_STATUS] = last
             self.assertEqual(check.check(gh, NOW, rows)["state"], check.YELLOW)

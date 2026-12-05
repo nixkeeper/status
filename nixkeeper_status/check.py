@@ -381,7 +381,7 @@ def _last_unused(gh):
             p["key"]: p
             for row in gh.get(checks.LAST_STATUS)["rows"]
             for p in row["parts"]
-            if p.get("unusedSince")
+            if isinstance(p.get("unusedSince"), str)
         }
     except (Unavailable, AttributeError, KeyError, TypeError):
         return {}
