@@ -1,0 +1,550 @@
+{
+ "format": 1,
+ "checkedAt": "2026-12-05T22:15:16.298401+00:00",
+ "state": "green",
+ "groups": {
+  "runs": "Runs and data",
+  "ci": "Tests on main",
+  "tokens": "Tokens"
+ },
+ "rows": [
+  {
+   "id": "nixkeeper-sync",
+   "group": "runs",
+   "name": "nixkeeper: sync",
+   "every": "every 3 hours",
+   "link": "https://github.com/nixkeeper/nixkeeper/actions/workflows/data-daily.yml",
+   "state": "green",
+   "parts": [
+    {
+     "what": "runs",
+     "state": "green",
+     "text": "last run {ago}: success",
+     "at": "2026-12-05T22:13:39+00:00",
+     "link": "https://github.com/nixkeeper/nixkeeper/actions/runs/47575667849"
+    },
+    {
+     "what": "the page's data",
+     "state": "green",
+     "text": "the page's data from {ago}",
+     "at": "2026-12-05T22:08:25.153455+00:00"
+    },
+    {
+     "what": "source",
+     "state": null,
+     "text": "nixpkgs: channel at c555305"
+    }
+   ]
+  },
+  {
+   "id": "package-lists",
+   "group": "runs",
+   "name": "nixkeeper: package lists",
+   "every": "checked by every sync",
+   "link": "https://nixkeeper.com/",
+   "state": "green",
+   "parts": [
+    {
+     "what": "the package lists",
+     "state": "green",
+     "text": "the package lists: no problems"
+    }
+   ]
+  },
+  {
+   "id": "counts",
+   "group": "runs",
+   "name": "nixkeeper: the counts",
+   "every": "checked by every sync",
+   "link": "https://nixkeeper.com/",
+   "state": "green",
+   "parts": [
+    {
+     "what": "count",
+     "state": "green",
+     "text": "49,122 packages, usually 48,953"
+    },
+    {
+     "what": "count",
+     "state": "green",
+     "text": "11,298 outdated, usually 10,692"
+    },
+    {
+     "what": "count",
+     "state": "green",
+     "text": "4,942 failed, usually 4,920"
+    },
+    {
+     "what": "count",
+     "state": "green",
+     "text": "4,356 failed updates, usually 4,311"
+    },
+    {
+     "what": "count",
+     "state": "green",
+     "text": "680 vulnerable, usually 671"
+    }
+   ]
+  },
+  {
+   "id": "nixkeeper-hourly",
+   "group": "runs",
+   "name": "nixkeeper: hourly updates",
+   "every": "every hour, but the sync's",
+   "link": "https://github.com/nixkeeper/nixkeeper/actions/workflows/data-hourly.yml",
+   "state": "green",
+   "parts": [
+    {
+     "what": "runs",
+     "state": "green",
+     "text": "last run started {ago}, in progress",
+     "at": "2026-12-05T22:15:07+00:00",
+     "link": "https://github.com/nixkeeper/nixkeeper/actions/runs/47575806474"
+    }
+   ]
+  },
+  {
+   "id": "start-runs",
+   "group": "runs",
+   "name": "start-runs",
+   "every": "every hour at :15",
+   "link": "https://github.com/nixkeeper/nixkeeper/blob/main/scripts/start-runs.sh",
+   "state": "green",
+   "parts": [
+    {
+     "what": "starts",
+     "state": "green",
+     "text": "last start {ago} (nixkeeper)",
+     "at": "2026-12-05T22:15:07+00:00"
+    }
+   ]
+  },
+  {
+   "id": "digest-builds",
+   "group": "runs",
+   "name": "digest-builds",
+   "every": "every hour",
+   "link": "https://github.com/nixkeeper/digest-builds/actions/workflows/digest.yml",
+   "state": "green",
+   "parts": [
+    {
+     "what": "runs",
+     "state": "green",
+     "text": "last run started {ago}, in progress",
+     "at": "2026-12-05T22:15:03+00:00",
+     "link": "https://github.com/nixkeeper/digest-builds/actions/runs/47575798626"
+    },
+    {
+     "what": "master's evaluation read",
+     "state": "green",
+     "text": "master: evaluation 1832410, as of {ago}",
+     "at": "2026-12-05T18:15:12+00:00"
+    },
+    {
+     "what": "source",
+     "state": null,
+     "text": "Hydra's builds: evaluation 1832410, as of {ago}",
+     "at": "2026-12-05T18:15:12+00:00"
+    },
+    {
+     "what": "source",
+     "state": null,
+     "text": "staging-next: evaluation 1832391, as of {ago}",
+     "at": "2026-12-05T16:15:13+00:00"
+    },
+    {
+     "what": "source",
+     "state": null,
+     "text": "haskell-updates: evaluation 1832258, 8,898 jobs, as of {ago}",
+     "at": "2026-12-05T19:15:08+00:00"
+    }
+   ]
+  },
+  {
+   "id": "digest-versions",
+   "group": "runs",
+   "name": "digest-versions",
+   "every": "every 12 hours",
+   "link": "https://github.com/nixkeeper/digest-versions/actions/workflows/digest.yml",
+   "state": "green",
+   "parts": [
+    {
+     "what": "runs",
+     "state": "green",
+     "text": "last run {ago}: success",
+     "at": "2026-12-05T16:15:09+00:00",
+     "link": "https://github.com/nixkeeper/digest-versions/actions/runs/47540908813"
+    },
+    {
+     "what": "data",
+     "state": "green",
+     "text": "data from {ago}",
+     "at": "2026-12-05T14:39:28+00:00"
+    },
+    {
+     "what": "source",
+     "state": null,
+     "text": "Repology: 121,231 projects, as of {ago}",
+     "at": "2026-12-05T14:39:28+00:00"
+    },
+    {
+     "what": "source",
+     "state": null,
+     "text": "GitHub releases: 35,307 packages, as of {ago}",
+     "at": "2026-12-05T14:39:28+00:00"
+    },
+    {
+     "what": "source",
+     "state": null,
+     "text": "Typst Universe: 1,816 packages, as of {ago}",
+     "at": "2026-12-05T14:39:28+00:00"
+    },
+    {
+     "what": "source",
+     "state": null,
+     "text": "Emacs archives: MELPA 6,363, MELPA Stable 3,516, NonGNU 294, GNU 514 packages, as of {ago}",
+     "at": "2026-12-05T14:39:28+00:00"
+    },
+    {
+     "what": "source",
+     "state": null,
+     "text": "Stackage: nixpkgs follows nightly-2026-09-13, nightly-2026-12-05 is the newest (3,572 packages), as of {ago}",
+     "at": "2026-12-05T14:39:28+00:00"
+    },
+    {
+     "what": "source",
+     "state": null,
+     "text": "CRAN, Bioconductor: CRAN 25,923, Bioconductor 3.23: 3,747 packages, as of {ago}",
+     "at": "2026-12-05T14:39:28+00:00"
+    },
+    {
+     "what": "source",
+     "state": null,
+     "text": "RubyGems, crates.io: 428 gems, 218 crates, as of {ago}",
+     "at": "2026-12-05T14:39:28+00:00"
+    },
+    {
+     "what": "source",
+     "state": null,
+     "text": "the generated sets: 3,489 GNOME extensions and others, as of {ago}",
+     "at": "2026-12-05T14:39:28+00:00"
+    }
+   ]
+  },
+  {
+   "id": "digest-update-bot",
+   "group": "runs",
+   "name": "digest-update-bot",
+   "every": "every 3 hours",
+   "link": "https://github.com/nixkeeper/digest-update-bot/actions/workflows/digest.yml",
+   "state": "green",
+   "parts": [
+    {
+     "what": "runs",
+     "state": "green",
+     "text": "last run {ago}: success",
+     "at": "2026-12-05T21:15:08+00:00",
+     "link": "https://github.com/nixkeeper/digest-update-bot/actions/runs/47570092152"
+    },
+    {
+     "what": "data",
+     "state": "green",
+     "text": "data from {ago}",
+     "at": "2026-12-05T21:21:51+00:00"
+    },
+    {
+     "what": "note",
+     "state": null,
+     "text": "34 attempts' logs still to read"
+    },
+    {
+     "what": "source",
+     "state": null,
+     "text": "the bot's attempts: read, as of {ago}",
+     "at": "2026-12-05T21:21:51+00:00"
+    },
+    {
+     "what": "source",
+     "state": null,
+     "text": "the bot's queue: going round every 10.0 days, as of {ago}",
+     "at": "2026-12-05T21:07:41+00:00"
+    }
+   ]
+  },
+  {
+   "id": "digest-vulnerabilities",
+   "group": "runs",
+   "name": "digest-vulnerabilities",
+   "every": "every hour",
+   "link": "https://github.com/nixkeeper/digest-vulnerabilities/actions/workflows/digest.yml",
+   "state": "green",
+   "parts": [
+    {
+     "what": "runs",
+     "state": "green",
+     "text": "last run started {ago}, in progress",
+     "at": "2026-12-05T22:15:05+00:00",
+     "link": "https://github.com/nixkeeper/digest-vulnerabilities/actions/runs/47575801062"
+    },
+    {
+     "what": "the tracker read",
+     "state": "green",
+     "text": "the tracker read from {ago}",
+     "at": "2026-12-05T21:15:12+00:00"
+    },
+    {
+     "what": "OSV read",
+     "state": "green",
+     "text": "OSV read from {ago}",
+     "at": "2026-12-05T21:15:12+00:00"
+    },
+    {
+     "what": "source",
+     "state": null,
+     "text": "the security tracker: 6,137 CVEs on 2,335 packages (release 26.11), as of {ago}",
+     "at": "2026-12-05T21:15:12+00:00"
+    },
+    {
+     "what": "source",
+     "state": null,
+     "text": "OSV: 439 advisories on 241 packages, as of {ago}",
+     "at": "2026-12-05T21:15:12+00:00"
+    }
+   ]
+  },
+  {
+   "id": "digest-prs",
+   "group": "runs",
+   "name": "digest-prs",
+   "every": "every hour",
+   "link": "https://github.com/nixkeeper/digest-prs/actions/workflows/digest.yml",
+   "state": "green",
+   "parts": [
+    {
+     "what": "runs",
+     "state": "green",
+     "text": "last run started {ago}, in progress",
+     "at": "2026-12-05T22:15:06+00:00",
+     "link": "https://github.com/nixkeeper/digest-prs/actions/runs/47575803722"
+    },
+    {
+     "what": "data",
+     "state": "green",
+     "text": "data from {ago}",
+     "at": "2026-12-05T21:45:00+00:00"
+    },
+    {
+     "what": "the full sweep",
+     "state": "green",
+     "text": "the full sweep from {ago}",
+     "at": "2026-12-05T13:15:40+00:00"
+    },
+    {
+     "what": "source",
+     "state": null,
+     "text": "nixpkgs' PRs: 13,375 open PRs, 10,082 issues, 1,325 merged since the channel, 531 on staging, as of {ago}",
+     "at": "2026-12-05T21:45:00+00:00"
+    }
+   ]
+  },
+  {
+   "id": "community-checks",
+   "group": "runs",
+   "name": "nixkeeper: community checks",
+   "every": "every week",
+   "link": "https://github.com/nixkeeper/nixkeeper/actions/workflows/community-checks.yml",
+   "state": "green",
+   "parts": [
+    {
+     "what": "runs",
+     "state": "green",
+     "text": "last run {ago}: success",
+     "at": "2026-11-30T20:29:29+00:00",
+     "link": "https://github.com/nixkeeper/nixkeeper/actions/runs/46506663761"
+    }
+   ]
+  },
+  {
+   "id": "tracker-token",
+   "group": "tokens",
+   "name": "the security tracker's token",
+   "every": "renews itself before it expires",
+   "link": "https://github.com/nixkeeper/digest-vulnerabilities",
+   "state": "green",
+   "parts": [
+    {
+     "what": "expiry",
+     "state": "green",
+     "text": "expires on 2026-12-23, in 18 days"
+    }
+   ]
+  },
+  {
+   "id": "start-runs-token",
+   "group": "tokens",
+   "name": "start-runs' token",
+   "every": "renewed by hand",
+   "link": "https://github.com/settings/personal-access-tokens",
+   "state": "green",
+   "parts": [
+    {
+     "what": "expiry",
+     "state": "green",
+     "text": "expires on 2027-01-04, in 30 days"
+    }
+   ]
+  },
+  {
+   "id": "gitlab-token",
+   "group": "tokens",
+   "name": "digest-versions' GitLab token",
+   "every": "renewed by hand",
+   "link": "https://gitlab.com/-/user_settings/personal_access_tokens",
+   "state": "green",
+   "parts": [
+    {
+     "what": "expiry",
+     "state": "green",
+     "text": "expires on 2027-10-27, in 326 days"
+    }
+   ]
+  },
+  {
+   "id": "ci-nixkeeper",
+   "group": "ci",
+   "name": "nixkeeper",
+   "every": "on every push to main",
+   "link": "https://github.com/nixkeeper/nixkeeper/actions/workflows/ci.yml?query=branch%3Amain",
+   "state": "green",
+   "parts": [
+    {
+     "what": "tests",
+     "state": "green",
+     "text": "success {ago}",
+     "at": "2026-12-05T22:06:52+00:00",
+     "link": "https://github.com/nixkeeper/nixkeeper/actions/runs/47575005724"
+    }
+   ]
+  },
+  {
+   "id": "ci-digest-builds",
+   "group": "ci",
+   "name": "digest-builds",
+   "every": "on every push to main",
+   "link": "https://github.com/nixkeeper/digest-builds/actions/workflows/ci.yml?query=branch%3Amain",
+   "state": "green",
+   "parts": [
+    {
+     "what": "tests",
+     "state": "green",
+     "text": "success {ago}",
+     "at": "2026-12-05T18:52:36+00:00",
+     "link": "https://github.com/nixkeeper/digest-builds/actions/runs/47556283131"
+    }
+   ]
+  },
+  {
+   "id": "ci-digest-versions",
+   "group": "ci",
+   "name": "digest-versions",
+   "every": "on every push to main",
+   "link": "https://github.com/nixkeeper/digest-versions/actions/workflows/ci.yml?query=branch%3Amain",
+   "state": "green",
+   "parts": [
+    {
+     "what": "tests",
+     "state": "green",
+     "text": "success {ago}",
+     "at": "2026-12-05T19:26:57+00:00",
+     "link": "https://github.com/nixkeeper/digest-versions/actions/runs/47559655432"
+    }
+   ]
+  },
+  {
+   "id": "ci-digest-update-bot",
+   "group": "ci",
+   "name": "digest-update-bot",
+   "every": "on every push to main",
+   "link": "https://github.com/nixkeeper/digest-update-bot/actions/workflows/ci.yml?query=branch%3Amain",
+   "state": "green",
+   "parts": [
+    {
+     "what": "tests",
+     "state": "green",
+     "text": "success {ago}",
+     "at": "2026-11-29T01:28:46+00:00",
+     "link": "https://github.com/nixkeeper/digest-update-bot/actions/runs/46211360771"
+    }
+   ]
+  },
+  {
+   "id": "ci-digest-vulnerabilities",
+   "group": "ci",
+   "name": "digest-vulnerabilities",
+   "every": "on every push to main",
+   "link": "https://github.com/nixkeeper/digest-vulnerabilities/actions/workflows/ci.yml?query=branch%3Amain",
+   "state": "green",
+   "parts": [
+    {
+     "what": "tests",
+     "state": "green",
+     "text": "success {ago}",
+     "at": "2026-12-03T14:41:16+00:00",
+     "link": "https://github.com/nixkeeper/digest-vulnerabilities/actions/runs/47129529082"
+    }
+   ]
+  },
+  {
+   "id": "ci-digest-prs",
+   "group": "ci",
+   "name": "digest-prs",
+   "every": "on every push to main",
+   "link": "https://github.com/nixkeeper/digest-prs/actions/workflows/ci.yml?query=branch%3Amain",
+   "state": "green",
+   "parts": [
+    {
+     "what": "tests",
+     "state": "green",
+     "text": "success {ago}",
+     "at": "2026-12-03T08:27:11+00:00",
+     "link": "https://github.com/nixkeeper/digest-prs/actions/runs/47066637541"
+    }
+   ]
+  },
+  {
+   "id": "ci-nixkeeper-mcp",
+   "group": "ci",
+   "name": "nixkeeper-mcp",
+   "every": "on every push to main",
+   "link": "https://github.com/nixkeeper/nixkeeper-mcp/actions/workflows/ci.yml?query=branch%3Amain",
+   "state": "green",
+   "parts": [
+    {
+     "what": "tests",
+     "state": "green",
+     "text": "success {ago}",
+     "at": "2026-12-05T17:28:48+00:00",
+     "link": "https://github.com/nixkeeper/nixkeeper-mcp/actions/runs/47548068697"
+    }
+   ]
+  },
+  {
+   "id": "ci-status",
+   "group": "ci",
+   "name": "status",
+   "every": "on every push to main",
+   "link": "https://github.com/nixkeeper/status/actions/workflows/ci.yml?query=branch%3Amain",
+   "state": "green",
+   "parts": [
+    {
+     "what": "tests",
+     "state": "green",
+     "text": "success {ago}",
+     "at": "2026-12-05T02:22:04+00:00",
+     "link": "https://github.com/nixkeeper/status/actions/runs/47467098157"
+    }
+   ]
+  }
+ ],
+ "run": "https://github.com/nixkeeper/status/actions/runs/47575809442"
+}
