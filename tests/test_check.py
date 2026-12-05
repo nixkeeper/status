@@ -9,7 +9,7 @@ R = ("nixkeeper/digest-prs", "digest.yml")
 META = checks.digest_meta("digest-prs")
 
 
-def one(part, gh):
+def one(part, gh, before=None):
     row = {
         "id": "x",
         "group": "runs",
@@ -18,7 +18,7 @@ def one(part, gh):
         "link": "",
         "parts": [part],
     }
-    return check.check_row(row, gh, NOW, {})
+    return check.check_row(row, gh, NOW, {}, before)
 
 
 class Helpers(unittest.TestCase):
@@ -154,8 +154,9 @@ class Source(unittest.TestCase):
     index = checks.DASHBOARD + "index.json"
     part = checks.source("osv", "OSV", lambda s: f"{s['advisories']} advisories")
 
-    def sources(self, **found):
-        return FakeGitHub(files={self.index: {"sources": found}})
+    def sources(self, sync="2026-10-18T09:16:21+00:00", **found):
+        index = {"checkedAt": sync, "sources": found}
+        return FakeGitHub(files={self.index: index})
 
     def test_read(self):
         row = one(
@@ -167,14 +168,99 @@ class Source(unittest.TestCase):
     def test_not_used(self):
         row = one(self.part, self.sources(osv={"used": False, "why": "it's old"}))
         self.assertEqual(row["parts"][0]["text"], "OSV: not used, it's old")
+        self.assertEqual(row["state"], check.YELLOW)
+
+    def test_not_used_by_two_syncs(self):
+        # Stackage, 2026-11-23 to 12-03: every run passed, and nothing told.
+        old = {"used": False, "why": "too old"}
+        rows = [{**checks.ROWS[0], "parts": [self.part]}]
+
+        def again(last, sync, found=old):
+            gh = self.sources(sync, osv=found)
+            gh.files[checks.LAST_STATUS] = last
+            return check.check(gh, NOW, rows)
+
+        first = again(None, "2026-10-18T06:16:21+00:00")
+        self.assertEqual(first["state"], check.YELLOW)
+        # An hour later, the same sync: still the one miss.
+        same = again(first, "2026-10-18T06:16:21+00:00")
+        self.assertEqual(same["state"], check.YELLOW)
+        second = again(same, "2026-10-18T09:16:21+00:00")
+        self.assertEqual(second["state"], check.RED)
+        self.assertEqual(
+            second["rows"][0]["parts"][0]["text"],
+            "OSV: not used, too old (since the sync of 2026-10-18 06:16 UTC)",
+        )
+        # index.json unreadable for an hour: still not used.
+        gh = FakeGitHub(files={checks.LAST_STATUS: second})
+        unread = check.check(gh, NOW, rows)
+        self.assertEqual(unread["rows"][0]["parts"], second["rows"][0]["parts"])
+        third = again(unread, "2026-10-18T09:16:21+00:00")
+        self.assertEqual(third["state"], check.RED)
+        used = again(second, "2026-10-18T12:16:21+00:00", {"used": True})
+        self.assertNotIn("unusedSince", used["rows"][0]["parts"][0])
+
+    def test_last_status_of_another_shape(self):
+        rows = [{**checks.ROWS[0], "parts": [self.part]}]
+        number = {"rows": [{"parts": [{"key": "osv", "unusedSince": 1}]}]}
+        for last in ([], {}, {"rows": None}, {"rows": [1]}, {"rows": [{}]}, number):
+            gh = self.sources(osv={"used": False, "why": "too old"})
+            gh.files[checks.LAST_STATUS] = last
+            self.assertEqual(check.check(gh, NOW, rows)["state"], check.YELLOW)
+
+    def test_a_branch_between_cycles(self):
+        part = checks.source("branch:x", "x", str, optional=True)
+        gh = self.sources(**{"branch:x": {"used": False, "why": "merged"}})
+        found = one(part, gh)["parts"][0]
+        self.assertEqual((found["state"], found["text"]), (None, "x: not used, merged"))
+        self.assertEqual(one(part, self.sources())["parts"], [])
 
     def test_changed_shape(self):
         row = one(self.part, self.sources(osv={"used": True}))
         self.assertEqual(row["parts"][0]["text"], "OSV: read")
 
     def test_missing_or_unreadable(self):
-        self.assertEqual(one(self.part, self.sources())["parts"], [])
+        self.assertEqual(one(self.part, self.sources())["state"], check.YELLOW)
         self.assertEqual(one(self.part, FakeGitHub())["parts"], [])
+
+
+class Count(unittest.TestCase):
+    part = checks.count("vulnerable", "vulnerable")
+
+    def found(self, *counts):
+        points = [{"vulnerable": n} for n in counts]
+        url = checks.DASHBOARD + "history.json"
+        return one(self.part, FakeGitHub(files={url: {"points": points}}))
+
+    def test_the_tracker_s_change(self):
+        # nixkeeper.com's days from 2026-11-17 on.
+        days = [651, 637, 662, 655, 665, 662, 658, 658, 677, 685, 698, 655, 653, 656]
+        self.assertEqual(self.found(*days)["state"], check.GREEN)
+        row = self.found(*days, 816)
+        self.assertEqual(row["state"], check.RED)
+        self.assertEqual(
+            row["parts"][0]["text"],
+            "816 vulnerable, usually 658 (+24% from the last two weeks): "
+            "is the data right?",
+        )
+        self.assertEqual(self.found(*days, 816, 1053, 679)["state"], check.GREEN)
+
+    def test_a_fall(self):
+        self.assertEqual(self.found(*[650] * 14, 300)["state"], check.RED)
+
+    def test_few_days(self):
+        self.assertEqual(self.found(300, 650)["state"], check.GREEN)
+
+    def test_missing(self):
+        self.assertEqual(self.found()["state"], check.YELLOW)
+        self.assertEqual(one(self.part, FakeGitHub())["state"], check.UNKNOWN)
+
+    def test_another_shape(self):
+        url = checks.DASHBOARD + "history.json"
+        days = [{"vulnerable": "650"}] * 15
+        for history in ([], {}, {"points": {}}, {"points": [1]}, {"points": days}):
+            row = one(self.part, FakeGitHub(files={url: history}))
+            self.assertEqual(row["state"], check.YELLOW, history)
 
 
 class Problems(unittest.TestCase):
@@ -315,7 +401,8 @@ class Rows(unittest.TestCase):
     def test_well_formed(self):
         ids = [r["id"] for r in checks.ROWS]
         self.assertEqual(len(ids), len(set(ids)))
-        kinds = {"run", "data", "note", "ci", "started", "expiry", "problems", "source"}
+        kinds = {"run", "data", "note", "ci", "started", "expiry", "problems"}
+        kinds |= {"source", "count"}
         for row in checks.ROWS:
             self.assertIn(row["group"], checks.GROUPS)
             for part in row["parts"]:

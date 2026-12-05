@@ -26,14 +26,26 @@ Kinds of parts:
   never late.
 - source: what nixkeeper's last sync read from a source, from its
   index.json's "sources" (the counts and evaluations its page's "Where the
-  data is from" listed, until it grew too long for a phone): a note, never
-  late; "not used" with why, when the sync didn't use it.
+  data is from" listed, until it grew too long for a phone): a note while
+  it's used. Not used, with why, is late, and an issue when the next sync
+  doesn't use it either: the digest's runs can all pass meanwhile (Stackage,
+  2026-11-23 to 12-03). A branch's isn't: there's none between cycles.
+- count: a total on nixkeeper's page against its median of the last two
+  weeks: more than `limit` percent away is an issue. It says the data may be
+  wrong where every run passes (the vulnerable packages, 656 to 1,177 from
+  2026-11-30 to 12-03, when the security tracker's format changed). From
+  2026-10-19 on, the counts below were never over 9.5% away on their own.
+  A change that's real becomes the median in a week, and the issue closes.
 - problems: a list of mistakes in a JSON field (the package lists'
   listProblems, which the sync writes when a list names something that's
   gone): any at all is an issue, none is on time.
 """
 
 DASHBOARD = "https://nixkeeper.com/data/"
+
+
+# The last check's results, as published.
+LAST_STATUS = "https://raw.githubusercontent.com/nixkeeper/status/data/data/status.json"
 
 
 def digest_meta(repo):
@@ -68,10 +80,22 @@ def note(url, field, text):
     return {"kind": "note", "url": url, "field": field, "text": text}
 
 
-def source(key, label, say):
-    """A note on what nixkeeper's last sync read from a source: label, then
-    say(its entry in index.json's "sources"), and when it was read."""
-    return {"kind": "source", "key": key, "label": label, "say": say}
+def source(key, label, say, optional=False):
+    """What nixkeeper's last sync read from a source: label, then say(its
+    entry in index.json's "sources"), and when it was read. optional: not
+    used is fine, as for a branch between cycles."""
+    return {
+        "kind": "source",
+        "key": key,
+        "label": label,
+        "say": say,
+        "optional": optional,
+    }
+
+
+def count(key, label, limit=15):
+    """A total (key, in history.json's points) against its last two weeks."""
+    return {"kind": "count", "key": key, "label": label, "limit": limit}
 
 
 def _n(x):
@@ -126,6 +150,22 @@ ROWS = [
         ],
     },
     {
+        "id": "counts",
+        "group": "runs",
+        "name": "nixkeeper: the counts",
+        "every": "checked by every sync",
+        "link": "https://nixkeeper.com/",
+        # Not the build failures: each merge of staging-next moves them, by
+        # half on 2026-11-07.
+        "parts": [
+            count("tracked", "packages", 10),
+            count("outdated", "outdated"),
+            count("failed", "failed"),
+            count("updateFailures", "failed updates"),
+            count("vulnerable", "vulnerable"),
+        ],
+    },
+    {
         "id": "nixkeeper-hourly",
         "group": "runs",
         "name": "nixkeeper: hourly updates",
@@ -171,15 +211,18 @@ ROWS = [
                 "blocked.pending",
                 "{n} blocked builds still to look up",
             ),
+            source("hydra", "Hydra's builds", lambda s: f"evaluation {s['eval']}"),
             source(
                 "branch:staging-next",
                 "staging-next",
                 lambda s: f"evaluation {s['eval']}",
+                optional=True,
             ),
             source(
                 "branch:haskell-updates",
                 "haskell-updates",
                 lambda s: f"evaluation {s['eval']}, {_n(s.get('jobs', '?'))} jobs",
+                optional=True,
             ),
         ],
     },
@@ -209,7 +252,7 @@ ROWS = [
             ),
             source(
                 "stackage",
-                "Stackage LTS",
+                "Stackage",
                 lambda s: (
                     f"nixpkgs follows {s['nixpkgs']}, {s['snapshot']} is the newest "
                     f"({_n(s['packages'])} packages)"
@@ -222,6 +265,16 @@ ROWS = [
                     f"CRAN {_n(s['cran'])}, Bioconductor {s['biocVersion']}: "
                     f"{_n(s['bioc'] + s['annotation'] + s['experiment'])} packages"
                 ),
+            ),
+            source(
+                "registries",
+                "RubyGems, crates.io",
+                lambda s: f"{_n(s['rubygems'])} gems, {_n(s['crates.io'])} crates",
+            ),
+            source(
+                "sets",
+                "the generated sets",
+                lambda s: f"{_n(s['gnomeExtensions'])} GNOME extensions and others",
             ),
         ],
     },
@@ -238,6 +291,11 @@ ROWS = [
                 digest_meta("digest-update-bot"),
                 "pending",
                 "{n} attempts' logs still to read",
+            ),
+            source(
+                "updates",
+                "the bot's attempts",
+                lambda s: "read",
             ),
             source(
                 "queue",

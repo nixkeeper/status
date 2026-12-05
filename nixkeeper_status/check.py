@@ -6,6 +6,7 @@ A part's text says what was found, with "{ago}" where its time goes: the
 page writes it as it's read ("38 min ago"), an issue as it's opened."""
 
 from datetime import UTC, date, datetime
+from statistics import median
 
 from . import checks
 from .github import Unavailable
@@ -175,22 +176,34 @@ def _note(part, gh, cache):
     return _part("note", None, part["text"].format(n=f"{n:,}"))
 
 
-def _source(part, gh, cache):
-    """A note on what nixkeeper's last sync read from a source (index.json's
-    "sources"): None when it doesn't name the source, or index.json can't be
-    read (the sync's own row says so; a note never turns a digest's row grey)."""
+def _source(part, gh, cache, before):
+    """What nixkeeper's last sync read from a source (index.json's
+    "sources"): a note while it's used. Not used, or no longer named: yellow,
+    then red once another sync doesn't use it either, by the part the last
+    check found (before: {key: part}), which says since which sync. When
+    index.json can't be read, that part again, or None (the sync's own row
+    says so; this never turns a digest's row grey)."""
     try:
         index = _read(gh, cache, checks.DASHBOARD + "index.json")
     except Unavailable:
+        # Not known to be used again: a failed read doesn't close its issue.
+        return None if part["optional"] else before.get(part["key"])
+    key, label = part["key"], part["label"]
+    found = (index.get("sources") or {}).get(key)
+    if not found and part["optional"]:
         return None
-    found = (index.get("sources") or {}).get(part["key"])
-    if not found:
-        return None
-    label = part["label"]
-    if not found.get("used"):
-        return _part(
-            "source", None, f"{label}: not used, {found.get('why') or 'unknown'}"
-        )
+    if not found or not found.get("used"):
+        why = (found or {}).get("why") or "the sync doesn't say why"
+        text = f"{label}: not used, {why}"
+        if part["optional"]:
+            return _part("source", None, text)
+        sync = index.get("checkedAt")
+        since = (before.get(key) or {}).get("unusedSince") or sync
+        again = since != sync
+        if again:
+            text += f" (since the sync of {since[:16].replace('T', ' ')} UTC)"
+        state = RED if again else YELLOW
+        return {**_part("source", state, text), "key": key, "unusedSince": since}
     try:
         said = part["say"](found)
     except (KeyError, TypeError):
@@ -199,6 +212,34 @@ def _source(part, gh, cache):
     return _part(
         "source", None, f"{label}: {said}" + (", as of {ago}" if at else ""), at
     )
+
+
+# The days before the newest that a count is compared with, and how few
+# are enough.
+COUNT_DAYS = 14
+COUNT_DAYS_NEEDED = 7
+
+
+def _count(part, gh, cache):
+    """A total of history.json's newest day against the days before it."""
+    history = _read(gh, cache, checks.DASHBOARD + "history.json")
+    key, label = part["key"], part["label"]
+    try:
+        *days, n = [p.get(key) for p in history["points"][-COUNT_DAYS - 1 :]]
+        days = [d for d in days if d is not None]
+        usual = median(days) if len(days) >= COUNT_DAYS_NEEDED else None
+        off = 100 * (n - usual) / usual if usual else 0
+        said = f"{n:,} {label}"
+    except (AttributeError, KeyError, TypeError, ValueError):
+        # No days, no such count, or another shape.
+        return _part("count", YELLOW, f"{label}: not in the page's history")
+    if not usual:
+        return _part("count", GREEN, said)
+    text = f"{said}, usually {usual:,.0f}"
+    if abs(off) <= part["limit"]:
+        return _part("count", GREEN, text)
+    text += f" ({off:+.0f}% from the last two weeks): is the data right?"
+    return _part("count", RED, text)
 
 
 # How many of a part's problems its text names; the rest are counted.
@@ -289,7 +330,9 @@ def _expiry(part, gh, now, cache):
     return _part("expiry", state, text)
 
 
-def check_row(row, gh, now, cache):
+def check_row(row, gh, now, cache, before=None):
+    """A row, checked. before: the sources' parts the last check found, by
+    key."""
     parts = []
     for part in row["parts"]:
         kind = part["kind"]
@@ -303,7 +346,9 @@ def check_row(row, gh, now, cache):
             elif kind == "problems":
                 found = _problems(part, gh, cache)
             elif kind == "source":
-                found = _source(part, gh, cache)
+                found = _source(part, gh, cache, before or {})
+            elif kind == "count":
+                found = _count(part, gh, cache)
             elif kind == "ci":
                 found = _ci(part, gh)
             elif kind == "started":
@@ -327,11 +372,27 @@ def check_row(row, gh, now, cache):
     }
 
 
+def _last_unused(gh):
+    """The sources the last check found unused, {key: part}, from the
+    status.json it published; {} when that can't be read, or has another
+    shape."""
+    try:
+        return {
+            p["key"]: p
+            for row in gh.get(checks.LAST_STATUS)["rows"]
+            for p in row["parts"]
+            if isinstance(p.get("unusedSince"), str)
+        }
+    except (Unavailable, AttributeError, KeyError, TypeError):
+        return {}
+
+
 def check(gh, now=None, rows=None):
     """Every row, checked: status.json's content."""
     now = now or datetime.now(UTC)
     cache = {}
-    found = [check_row(row, gh, now, cache) for row in rows or checks.ROWS]
+    before = _last_unused(gh)
+    found = [check_row(row, gh, now, cache, before) for row in rows or checks.ROWS]
     return {
         "format": 1,
         "checkedAt": now.isoformat(),

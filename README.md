@@ -23,7 +23,12 @@ Every hour, [`check.yml`](.github/workflows/check.yml) looks at each row of
   naming a package nixpkgs no longer has: any is red;
 - what nixkeeper's last sync read from each source (Repology's projects,
   Hydra's evaluations, the security tracker's CVEs...) and how old it is,
-  from the page's `index.json`; nixkeeper.com points here for them;
+  from the page's `index.json`; nixkeeper.com points here for them. A
+  source it didn't use is yellow, and red when the next sync doesn't use it
+  either;
+- **the counts** on nixkeeper's page (packages, outdated, failed,
+  vulnerable...): one far from its last two weeks is red, as the data may be
+  wrong even when every run passes;
 - and backlogs worth seeing (logs or diffs still to read), never late.
 
 Each part says when it's late, from a week of real runs: green is on time,
