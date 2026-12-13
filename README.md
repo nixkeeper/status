@@ -2,7 +2,8 @@
 
 Whether each part of [nixkeeper](https://github.com/nixkeeper/nixkeeper) is
 on time: its sync and hourly updates, the five digests, start-runs, the
-tests on main of every repository, and the tokens that expire. One page,
+gaming team's board automation (team-boards), the tests on main of every
+repository, and the tokens that expire. One page,
 [status.nixkeeper.com](https://status.nixkeeper.com/), and an
 issue here for anything that needs attention.
 
@@ -17,8 +18,9 @@ Every hour, [`check.yml`](.github/workflows/check.yml) looks at each row of
 - **start-runs**: when it last started a run (it starts them from outside
   GitHub, whose own schedules come hours late when it's busy);
 - **tests on main** in every repository;
-- **tokens**: the security tracker's (it renews itself), start-runs' and
-  digest-versions' GitLab token (renewed by hand), before they expire;
+- **tokens**: the security tracker's (it renews itself), start-runs',
+  digest-versions' GitLab token and team-boards' (renewed by hand), before
+  they expire;
 - **package lists**: mistakes the sync found in them, such as a list
   naming a package nixpkgs no longer has: any is red;
 - what nixkeeper's last sync read from each source (Repology's projects,

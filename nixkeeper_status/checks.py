@@ -111,6 +111,7 @@ HOURLY_DIGESTS = [
     ("nixkeeper/digest-vulnerabilities", "digest.yml"),
     ("nixkeeper/digest-prs", "digest.yml"),
     ("nixkeeper/digest-update-bot", "digest.yml"),
+    ("nixkeeper/team-boards", "board.yml"),
     ("nixkeeper/nixkeeper", "data-hourly.yml"),
     ("nixkeeper/nixkeeper", "data-daily.yml"),
 ]
@@ -121,6 +122,9 @@ START_RUNS_TOKEN_EXPIRES = "2027-01-04"
 # digest-versions' GitLab token (read_api, for gitlab.com) expires on this
 # day, also written here. Update it with the token.
 GITLAB_TOKEN_EXPIRES = "2027-10-27"
+# team-boards' BOARD_TOKEN (a classic one, project and public_repo) expires
+# on this day, also written here. Update it with the token.
+BOARD_TOKEN_EXPIRES = "2027-03-13"
 
 ROWS = [
     # Runs and data.
@@ -371,6 +375,24 @@ ROWS = [
         "link": "https://github.com/nixkeeper/nixkeeper/actions/workflows/community-checks.yml",
         "parts": [run("nixkeeper/nixkeeper", "community-checks.yml", 8 * 24, 15 * 24)],
     },
+    # The gaming team's board (team-boards), started by start-runs like the
+    # digests.
+    {
+        "id": "team-boards-sync",
+        "group": "runs",
+        "name": "team-boards: board sync",
+        "every": "every hour",
+        "link": "https://github.com/nixkeeper/team-boards/actions/workflows/board.yml",
+        "parts": [run("nixkeeper/team-boards", "board.yml", 2, 4)],
+    },
+    {
+        "id": "team-boards-inits",
+        "group": "runs",
+        "name": "team-boards: new packages",
+        "every": "every day",
+        "link": "https://github.com/nixkeeper/team-boards/actions/workflows/add-inits.yml",
+        "parts": [run("nixkeeper/team-boards", "add-inits.yml", 26, 50)],
+    },
     # Tokens.
     {
         "id": "tracker-token",
@@ -409,6 +431,16 @@ ROWS = [
             {"kind": "expiry", "date": GITLAB_TOKEN_EXPIRES, "green": 21, "red": 7},
         ],
     },
+    {
+        "id": "board-token",
+        "group": "tokens",
+        "name": "team-boards' token",
+        "every": "renewed by hand",
+        "link": "https://github.com/settings/tokens",
+        "parts": [
+            {"kind": "expiry", "date": BOARD_TOKEN_EXPIRES, "green": 21, "red": 7},
+        ],
+    },
 ]
 
 # The tests on main, one row each.
@@ -421,6 +453,7 @@ CI_REPOS = [
     "digest-prs",
     "nixkeeper-mcp",
     "status",
+    "team-boards",
 ]
 ROWS += [
     {
