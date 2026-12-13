@@ -122,6 +122,9 @@ START_RUNS_TOKEN_EXPIRES = "2027-01-04"
 # digest-versions' GitLab token (read_api, for gitlab.com) expires on this
 # day, also written here. Update it with the token.
 GITLAB_TOKEN_EXPIRES = "2027-10-27"
+# team-boards' BOARD_TOKEN (a classic one, project and public_repo) expires
+# on this day, also written here. Update it with the token.
+BOARD_TOKEN_EXPIRES = "2027-03-13"
 
 ROWS = [
     # Runs and data.
@@ -426,6 +429,16 @@ ROWS = [
         "link": "https://gitlab.com/-/user_settings/personal_access_tokens",
         "parts": [
             {"kind": "expiry", "date": GITLAB_TOKEN_EXPIRES, "green": 21, "red": 7},
+        ],
+    },
+    {
+        "id": "board-token",
+        "group": "tokens",
+        "name": "team-boards' token",
+        "every": "renewed by hand",
+        "link": "https://github.com/settings/tokens",
+        "parts": [
+            {"kind": "expiry", "date": BOARD_TOKEN_EXPIRES, "green": 21, "red": 7},
         ],
     },
 ]
