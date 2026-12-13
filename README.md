@@ -2,7 +2,8 @@
 
 Whether each part of [nixkeeper](https://github.com/nixkeeper/nixkeeper) is
 on time: its sync and hourly updates, the five digests, start-runs, the
-tests on main of every repository, and the tokens that expire. One page,
+gaming team's board automation (team-boards), the tests on main of every
+repository, and the tokens that expire. One page,
 [status.nixkeeper.com](https://status.nixkeeper.com/), and an
 issue here for anything that needs attention.
 

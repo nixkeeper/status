@@ -371,6 +371,24 @@ ROWS = [
         "link": "https://github.com/nixkeeper/nixkeeper/actions/workflows/community-checks.yml",
         "parts": [run("nixkeeper/nixkeeper", "community-checks.yml", 8 * 24, 15 * 24)],
     },
+    # The gaming team's board (team-boards): on GitHub's own schedule, not
+    # start-runs', so it can come later than the digests.
+    {
+        "id": "team-boards-sync",
+        "group": "runs",
+        "name": "team-boards: board sync",
+        "every": "every hour",
+        "link": "https://github.com/nixkeeper/team-boards/actions/workflows/board.yml",
+        "parts": [run("nixkeeper/team-boards", "board.yml", 3, 6)],
+    },
+    {
+        "id": "team-boards-inits",
+        "group": "runs",
+        "name": "team-boards: new packages",
+        "every": "every day",
+        "link": "https://github.com/nixkeeper/team-boards/actions/workflows/add-inits.yml",
+        "parts": [run("nixkeeper/team-boards", "add-inits.yml", 26, 50)],
+    },
     # Tokens.
     {
         "id": "tracker-token",
@@ -421,6 +439,7 @@ CI_REPOS = [
     "digest-prs",
     "nixkeeper-mcp",
     "status",
+    "team-boards",
 ]
 ROWS += [
     {
