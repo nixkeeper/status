@@ -111,6 +111,7 @@ HOURLY_DIGESTS = [
     ("nixkeeper/digest-vulnerabilities", "digest.yml"),
     ("nixkeeper/digest-prs", "digest.yml"),
     ("nixkeeper/digest-update-bot", "digest.yml"),
+    ("nixkeeper/team-boards", "board.yml"),
     ("nixkeeper/nixkeeper", "data-hourly.yml"),
     ("nixkeeper/nixkeeper", "data-daily.yml"),
 ]
@@ -371,15 +372,15 @@ ROWS = [
         "link": "https://github.com/nixkeeper/nixkeeper/actions/workflows/community-checks.yml",
         "parts": [run("nixkeeper/nixkeeper", "community-checks.yml", 8 * 24, 15 * 24)],
     },
-    # The gaming team's board (team-boards): on GitHub's own schedule, not
-    # start-runs', so it can come later than the digests.
+    # The gaming team's board (team-boards), started by start-runs like the
+    # digests.
     {
         "id": "team-boards-sync",
         "group": "runs",
         "name": "team-boards: board sync",
         "every": "every hour",
         "link": "https://github.com/nixkeeper/team-boards/actions/workflows/board.yml",
-        "parts": [run("nixkeeper/team-boards", "board.yml", 3, 6)],
+        "parts": [run("nixkeeper/team-boards", "board.yml", 2, 4)],
     },
     {
         "id": "team-boards-inits",
