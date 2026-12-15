@@ -30,6 +30,14 @@ def row_of(issue):
 # and the status page lists them all. GitHub refuses a body over 65,536
 # characters, and a refused issue stops the check before its other rows.
 ITEMS_SHOWN = 30
+# And at most this many characters of each: 30 of them stay far under the
+# limit, whatever the data says.
+ITEM_LENGTH = 300
+
+
+def _item(text):
+    text = " ".join(str(text).split())  # one line, whatever it holds
+    return text if len(text) <= ITEM_LENGTH else text[: ITEM_LENGTH - 1] + "…"
 
 
 def _lines(row, now, states):
@@ -38,7 +46,7 @@ def _lines(row, now, states):
         if p["state"] in states:
             lines.append(f"- {text_of(p, now)}")
             items = p.get("items") or []
-            lines += [f"  - {item}" for item in items[:ITEMS_SHOWN]]
+            lines += [f"  - {_item(item)}" for item in items[:ITEMS_SHOWN]]
             if len(items) > ITEMS_SHOWN:
                 lines.append(
                     f"  - and {len(items) - ITEMS_SHOWN:,} more, on the "
