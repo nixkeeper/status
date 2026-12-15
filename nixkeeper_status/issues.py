@@ -6,12 +6,15 @@ it's on time again (green). Each issue says which row it's for in a hidden
 marker, so its title can be anything.
 
 When GitHub couldn't be read for most rows, nothing is opened or closed:
-that's GitHub's trouble, not the rows'."""
+that's GitHub's trouble, not the rows'. When GitHub refuses one row's
+issue, the other rows' are still opened and closed, and the check fails
+once they're done."""
 
 import re
 
 from . import telegram as tg
 from .check import GREEN, ITEMS_KEPT, RED, UNKNOWN, shorten, text_of
+from .github import Unavailable
 
 LABEL = "status"
 LABEL_COLOR = "d73a4a"
@@ -28,7 +31,7 @@ def row_of(issue):
 
 # How many of a part's items (problems) an issue lists; the rest are counted,
 # and the status page lists them all. GitHub refuses a body over 65,536
-# characters, and a refused issue stops the check before its other rows.
+# characters, and a refused issue leaves its row without one.
 ITEMS_SHOWN = 30
 
 
@@ -123,31 +126,67 @@ def plan(status, open_issues):
     return actions
 
 
-def apply(gh, repo, status, now, run_url=None, dry_run=False, log=print, telegram=None):
+class Failed(Exception):
+    """Some of the issues couldn't be opened or closed: the others were."""
+
+    def __init__(self, failures):
+        super().__init__(
+            f"{len(failures)} issue change(s) failed: " + "; ".join(failures)
+        )
+        self.failures = failures
+
+
+def apply(gh, repo, status, now, run_url=None, dry_run=False, log=None, telegram=None):
     """Opens and closes this repository's issues as plan says, telling
-    telegram (a Telegram, or None) of each."""
+    telegram (a Telegram, or None) of each; returns plan's actions. Each is
+    tried on its own: one GitHub refuses is said in the log, the others are
+    still done, then Failed is raised. Unavailable if the open issues can't
+    be read (nothing is done)."""
+    log = log or print
     actions = plan(status, gh.open_issues(repo, LABEL))
     if not actions:
         return actions
+    failures = []
+
+    def failed(what, error):
+        log(f"::error::{what} failed: {error}")
+        failures.append(f"{what}: {error}")
+
     if not dry_run:
-        gh.ensure_label(repo, LABEL, LABEL_COLOR, LABEL_DESCRIPTION)
+        try:
+            gh.ensure_label(repo, LABEL, LABEL_COLOR, LABEL_DESCRIPTION)
+        except Unavailable as e:
+            # The issues may still be made: the label may be there already.
+            failed("making the label", e)
     for action in actions:
         row = action[1]
         if action[0] == "open":
             log(f"opening an issue: {title(row, now)}")
-            if not dry_run:
+            if dry_run:
+                continue
+            try:
                 made = gh.create_issue(
                     repo, title(row, now), body(row, now, run_url), [LABEL]
                 )
-                if telegram:
-                    url = (made or {}).get("html_url")
-                    telegram.send(tg.opened(row, title(row, now), url, PAGE))
+            except Unavailable as e:
+                failed(f"opening {row['id']}'s issue", e)
+                continue
+            if telegram:
+                url = (made or {}).get("html_url")
+                telegram.send(tg.opened(row, title(row, now), url, PAGE))
         else:
             issue = action[2]
             log(f"closing #{issue['number']}: {row['name']} is {all_clear(row)}")
-            if not dry_run:
+            if dry_run:
+                continue
+            try:
                 gh.comment(repo, issue["number"], recovered(row, now, run_url))
                 gh.close(repo, issue["number"])
-                if telegram:
-                    telegram.send(tg.closed(row, issue.get("html_url")))
+            except Unavailable as e:
+                failed(f"closing #{issue['number']} ({row['id']})", e)
+                continue
+            if telegram:
+                telegram.send(tg.closed(row, issue.get("html_url")))
+    if failures:
+        raise Failed(failures)
     return actions

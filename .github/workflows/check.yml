@@ -47,14 +47,21 @@ jobs:
         run: python3 -m nixkeeper_status telegram --test
 
       # The runner's Python 3: the check uses the standard library only.
+      # Its own time limit leaves the job's last minutes to publishing and
+      # telling Telegram, however slowly GitHub answers the issues.
       - name: Check, and open or close the issues
+        timeout-minutes: 10
         env:
           GITHUB_TOKEN: ${{ github.token }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python3 -m nixkeeper_status check --out data --issues
 
+      # Whenever the check wrote its results, even if an issue then failed:
+      # the page and the next check (which reads them) need them; the run
+      # still ends failed, and Telegram is told.
       - name: Publish the status
+        if: ${{ !cancelled() && hashFiles('data/status.json') != '' }}
         run: |
           bash scripts/data-branch.sh publish "status: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
 

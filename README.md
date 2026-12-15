@@ -46,7 +46,9 @@ package lists' problems, fixed: the title counts them, the issue lists
 each on its own line). Watching this
 repository is all it takes to be told: GitHub sends issues by mail and to
 its mobile app. When GitHub can't be read for most rows, no issue opens or
-closes.
+closes. When GitHub refuses one row's issue, the others still open and
+close, the results are still published, and the run fails (so it's seen,
+and told to Telegram).
 
 With a Telegram bot set up, each issue opened or closed is also a message,
 and so is a check that fails: create a bot with

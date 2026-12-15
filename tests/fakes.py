@@ -23,12 +23,13 @@ def run(hours_ago, conclusion="success", status="completed", event="schedule", n
 
 
 class FakeGitHub:
-    def __init__(self, runs=None, files=None, issues=None, jobs=None):
+    def __init__(self, runs=None, files=None, issues=None, jobs=None, refuse=()):
         self.runs_by = runs or {}  # (repo, workflow): [runs, newest first]
         self.jobs_by = jobs or {}  # run id: [jobs]
         self.files = files or {}  # url: JSON, or an Unavailable
         self.issues = issues or []
         self.done = []
+        self.refuse = set(refuse)  # titles and issue numbers GitHub refuses
 
     def runs(self, repo, workflow, branch=None, event=None):
         found = self.runs_by.get((repo, workflow))
@@ -57,6 +58,8 @@ class FakeGitHub:
         self.done.append(("label", name))
 
     def create_issue(self, repo, title, body, labels):
+        if title in self.refuse:
+            raise Unavailable("api.github.com: 422", 422)
         self.done.append(("create", title, body, labels))
         return {
             "number": 12,
@@ -64,6 +67,8 @@ class FakeGitHub:
         }
 
     def comment(self, repo, number, body):
+        if number in self.refuse:
+            raise Unavailable("api.github.com: 403", 403)
         self.done.append(("comment", number, body))
 
     def close(self, repo, number):
