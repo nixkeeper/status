@@ -155,6 +155,7 @@
   ul.parts li.yellow { color: var(--yellow-text); }
   ul.parts li.red { color: var(--red-text); font-weight: 500; }
   ul.parts li.note { color: var(--ink-faint); }
+  ul.parts ul.items { margin: 2px 0 4px; padding-left: 18px; list-style: disc; font-weight: 400; }
   footer {
     margin-top: 32px;
     padding-top: 16px;
@@ -208,7 +209,14 @@
   function partHtml(p) {
     const text = esc(p.text).replace('{ago}', p.at ? ago(p.at) : '');
     const body = p.link ? `<a href="${esc(p.link)}">${text}</a>` : text;
-    return `<li class="${p.state || 'note'}">${body}</li>`;
+    // A list of problems: each one under the count.
+    // Only text: anything else in a feed is left out, not an error.
+    const list = Array.isArray(p.items) ? p.items.filter((i) => typeof i === 'string') : [];
+    const more = Number.isInteger(p.count) && p.count > list.length ? p.count - list.length : 0;
+    const lines = list.map((i) => `<li>${esc(i)}</li>`);
+    if (more) lines.push(`<li>and ${more.toLocaleString('en')} more</li>`);
+    const items = lines.length ? `<ul class="items">${lines.join('')}</ul>` : '';
+    return `<li class="${p.state || 'note'}">${body}${items}</li>`;
   }
 
   // What a dot's colour means, in words: for screen readers and on hover.

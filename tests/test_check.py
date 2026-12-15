@@ -273,7 +273,8 @@ class Problems(unittest.TestCase):
     def test_none(self):
         row = one(self.part, FakeGitHub(files={self.URL: {"checkedAt": at(1)}}))
         self.assertEqual(row["state"], check.GREEN)
-        self.assertEqual(row["parts"][0]["text"], "the package lists: no problems")
+        self.assertEqual(row["parts"][0]["text"], "no problems")
+        self.assertEqual(row["parts"][0]["items"], [])
 
     def test_any_is_an_issue(self):
         found = [
@@ -281,17 +282,22 @@ class Problems(unittest.TestCase):
         ]
         row = one(self.part, FakeGitHub(files={self.URL: {"listProblems": found}}))
         self.assertEqual(row["state"], check.RED)
-        self.assertEqual(
-            row["parts"][0]["text"],
-            "the package lists: 1 problem, extraPackages.gaming: pokemmo-installer "
-            "is neither a nixpkgs attribute",
-        )
+        self.assertEqual(row["parts"][0]["text"], "1 problem")
+        self.assertEqual(row["parts"][0]["items"], found)
         many = [f"p{i}" for i in range(5)]
         row = one(self.part, FakeGitHub(files={self.URL: {"listProblems": many}}))
-        self.assertEqual(
-            row["parts"][0]["text"],
-            "the package lists: 5 problems, p0; p1; p2; and 2 more",
-        )
+        # Counted in the text (the issue's title), every one in the items.
+        self.assertEqual(row["parts"][0]["text"], "5 problems")
+        self.assertEqual(row["parts"][0]["items"], many)
+        self.assertEqual(row["parts"][0]["count"], 5)
+        # The snapshot keeps ITEMS_KEPT of them, each cut at ITEM_LENGTH, and
+        # counts them all.
+        lots = ["x" * 1000] * (check.ITEMS_KEPT + 5)
+        row = one(self.part, FakeGitHub(files={self.URL: {"listProblems": lots}}))
+        items = row["parts"][0]["items"]
+        self.assertEqual(len(items), check.ITEMS_KEPT)
+        self.assertEqual(len(items[0]), check.ITEM_LENGTH)
+        self.assertEqual(row["parts"][0]["count"], check.ITEMS_KEPT + 5)
 
     def test_unreadable(self):
         self.assertEqual(one(self.part, FakeGitHub())["state"], check.UNKNOWN)

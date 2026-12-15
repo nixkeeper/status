@@ -11,7 +11,7 @@ that's GitHub's trouble, not the rows'."""
 import re
 
 from . import telegram as tg
-from .check import GREEN, RED, UNKNOWN, text_of
+from .check import GREEN, ITEMS_KEPT, RED, UNKNOWN, shorten, text_of
 
 LABEL = "status"
 LABEL_COLOR = "d73a4a"
@@ -26,8 +26,43 @@ def row_of(issue):
     return m.group(1) if m else None
 
 
+# How many of a part's items (problems) an issue lists; the rest are counted,
+# and the status page lists them all. GitHub refuses a body over 65,536
+# characters, and a refused issue stops the check before its other rows.
+ITEMS_SHOWN = 30
+
+
 def _lines(row, now, states):
-    return [f"- {text_of(p, now)}" for p in row["parts"] if p["state"] in states]
+    lines = []
+    for p in row["parts"]:
+        if p["state"] in states:
+            lines.append(f"- {text_of(p, now)}")
+            items = (p.get("items") or [])[:ITEMS_SHOWN]
+            # Each one cut at ITEM_LENGTH: 30 of them stay far under the limit.
+            lines += [f"  - {shorten(item)}" for item in items]
+            more = p.get("count", len(p.get("items") or [])) - len(items)
+            if more > 0:
+                lines.append(
+                    f"  - and {more:,} more, on the [status page]({PAGE})"
+                    + (
+                        f" (its first {ITEMS_KEPT})"
+                        if p.get("count", 0) > ITEMS_KEPT
+                        else ""
+                    )
+                )
+    return lines
+
+
+def is_problems(row):
+    """Whether the row is a list of problems (the package lists'), not a
+    run that's late: what its issue says when it closes."""
+    return any("items" in p for p in row["parts"])
+
+
+def all_clear(row):
+    """What a row's closing comment and message say: "fixed" for problems,
+    "on time again" for the rest."""
+    return "fixed" if is_problems(row) else "on time again"
 
 
 def title(row, now):
@@ -50,14 +85,14 @@ def body(row, now, run_url=None):
         f"[Its runs]({row['link']}) · [the status page]({PAGE})"
         + (f" · [this check]({run_url})" if run_url else ""),
         "",
-        "This issue closes itself once it's on time again.",
+        f"This issue closes itself once it's {all_clear(row)}.",
     ]
     return "\n".join(lines)
 
 
 def recovered(row, now, run_url=None):
     lines = [
-        "On time again:",
+        f"{all_clear(row).capitalize()}:",
         "",
         *_lines(row, now, {GREEN, "yellow", UNKNOWN}),
     ]
@@ -109,7 +144,7 @@ def apply(gh, repo, status, now, run_url=None, dry_run=False, log=print, telegra
                     telegram.send(tg.opened(row, title(row, now), url, PAGE))
         else:
             issue = action[2]
-            log(f"closing #{issue['number']}: {row['name']} is on time again")
+            log(f"closing #{issue['number']}: {row['name']} is {all_clear(row)}")
             if not dry_run:
                 gh.comment(repo, issue["number"], recovered(row, now, run_url))
                 gh.close(repo, issue["number"])

@@ -78,6 +78,47 @@ class Apply(unittest.TestCase):
         self.assertEqual(issues.row_of({"body": body}), "a")
         self.assertIn("On time again", gh.done[2][2])
 
+    def test_problems(self):
+        """status#39, 2026-12-15: a short title, each problem on its line,
+        and "Fixed" when they're gone."""
+        found = ["extraPackages.gaming: a is gone", "extraPackages.gaming: b is gone"]
+        part = {"what": "lists", "state": check.RED, "text": "2 problems"}
+        red = {**row("lists", check.RED), "parts": [{**part, "items": found}]}
+        self.assertEqual(issues.title(red, NOW), "lists: 2 problems")
+        body = issues.body(red, NOW)
+        self.assertIn(
+            "- 2 problems\n  - extraPackages.gaming: a is gone\n"
+            "  - extraPackages.gaming: b is gone",
+            body,
+        )
+        self.assertIn("closes itself once it's fixed.", body)
+        clear = {"what": "lists", "state": check.GREEN, "text": "no problems"}
+        green = {**red, "state": check.GREEN, "parts": [{**clear, "items": []}]}
+        self.assertTrue(
+            issues.recovered(green, NOW).startswith("Fixed:\n\n- no problems")
+        )
+
+    def test_many_problems(self):
+        """Past ITEMS_SHOWN, the rest are counted: GitHub caps a body."""
+        found = [f"extraPackages.gaming: p{i} is gone" for i in range(500)]
+        part = {"what": "lists", "state": check.RED, "text": "500 problems"}
+        red = {**row("lists", check.RED), "parts": [{**part, "items": found}]}
+        body = issues.body(red, NOW)
+        self.assertIn("p29 is gone", body)
+        self.assertNotIn("p30 is gone", body)
+        self.assertIn(f"and 470 more, on the [status page]({issues.PAGE})", body)
+        # The count says how many there are, past the snapshot's ITEMS_KEPT
+        # (205: 30 listed, 175 more; nixkeeper/status#40's review).
+        kept = {**part, "items": found[:200], "count": 205}
+        body = issues.body({**red, "parts": [kept]}, NOW)
+        self.assertIn("and 175 more, on the [status page]", body)
+        self.assertIn("(its first 200)", body)
+        # However long each one is.
+        long = {**part, "items": ["x" * 100_000] * 500}
+        body = issues.body({**red, "parts": [long]}, NOW)
+        self.assertLess(len(body), 20_000)
+        self.assertIn("x" * (check.ITEM_LENGTH - 1) + "…", body)
+
     def test_dry_run(self):
         gh = FakeGitHub()
         said = []
