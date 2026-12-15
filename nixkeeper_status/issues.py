@@ -26,12 +26,24 @@ def row_of(issue):
     return m.group(1) if m else None
 
 
+# How many of a part's items (problems) an issue lists; the rest are counted,
+# and the status page lists them all. GitHub refuses a body over 65,536
+# characters, and a refused issue stops the check before its other rows.
+ITEMS_SHOWN = 30
+
+
 def _lines(row, now, states):
     lines = []
     for p in row["parts"]:
         if p["state"] in states:
             lines.append(f"- {text_of(p, now)}")
-            lines += [f"  - {item}" for item in p.get("items") or []]
+            items = p.get("items") or []
+            lines += [f"  - {item}" for item in items[:ITEMS_SHOWN]]
+            if len(items) > ITEMS_SHOWN:
+                lines.append(
+                    f"  - and {len(items) - ITEMS_SHOWN:,} more, on the "
+                    f"[status page]({PAGE})"
+                )
     return lines
 
 

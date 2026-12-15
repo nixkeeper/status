@@ -98,6 +98,16 @@ class Apply(unittest.TestCase):
             issues.recovered(green, NOW).startswith("Fixed:\n\n- no problems")
         )
 
+    def test_many_problems(self):
+        """Past ITEMS_SHOWN, the rest are counted: GitHub caps a body."""
+        found = [f"extraPackages.gaming: p{i} is gone" for i in range(500)]
+        part = {"what": "lists", "state": check.RED, "text": "500 problems"}
+        red = {**row("lists", check.RED), "parts": [{**part, "items": found}]}
+        body = issues.body(red, NOW)
+        self.assertIn("p29 is gone", body)
+        self.assertNotIn("p30 is gone", body)
+        self.assertIn(f"and 470 more, on the [status page]({issues.PAGE})", body)
+
     def test_dry_run(self):
         gh = FakeGitHub()
         said = []
