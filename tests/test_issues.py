@@ -78,6 +78,26 @@ class Apply(unittest.TestCase):
         self.assertEqual(issues.row_of({"body": body}), "a")
         self.assertIn("On time again", gh.done[2][2])
 
+    def test_problems(self):
+        """status#39, 2026-12-15: a short title, each problem on its line,
+        and "Fixed" when they're gone."""
+        found = ["extraPackages.gaming: a is gone", "extraPackages.gaming: b is gone"]
+        part = {"what": "lists", "state": check.RED, "text": "2 problems"}
+        red = {**row("lists", check.RED), "parts": [{**part, "items": found}]}
+        self.assertEqual(issues.title(red, NOW), "lists: 2 problems")
+        body = issues.body(red, NOW)
+        self.assertIn(
+            "- 2 problems\n  - extraPackages.gaming: a is gone\n"
+            "  - extraPackages.gaming: b is gone",
+            body,
+        )
+        self.assertIn("closes itself once it's fixed.", body)
+        clear = {"what": "lists", "state": check.GREEN, "text": "no problems"}
+        green = {**red, "state": check.GREEN, "parts": [{**clear, "items": []}]}
+        self.assertTrue(
+            issues.recovered(green, NOW).startswith("Fixed:\n\n- no problems")
+        )
+
     def test_dry_run(self):
         gh = FakeGitHub()
         said = []

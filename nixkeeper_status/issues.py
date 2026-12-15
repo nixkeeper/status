@@ -27,7 +27,24 @@ def row_of(issue):
 
 
 def _lines(row, now, states):
-    return [f"- {text_of(p, now)}" for p in row["parts"] if p["state"] in states]
+    lines = []
+    for p in row["parts"]:
+        if p["state"] in states:
+            lines.append(f"- {text_of(p, now)}")
+            lines += [f"  - {item}" for item in p.get("items") or []]
+    return lines
+
+
+def is_problems(row):
+    """Whether the row is a list of problems (the package lists'), not a
+    run that's late: what its issue says when it closes."""
+    return any("items" in p for p in row["parts"])
+
+
+def all_clear(row):
+    """What a row's closing comment and message say: "fixed" for problems,
+    "on time again" for the rest."""
+    return "fixed" if is_problems(row) else "on time again"
 
 
 def title(row, now):
@@ -50,14 +67,14 @@ def body(row, now, run_url=None):
         f"[Its runs]({row['link']}) · [the status page]({PAGE})"
         + (f" · [this check]({run_url})" if run_url else ""),
         "",
-        "This issue closes itself once it's on time again.",
+        f"This issue closes itself once it's {all_clear(row)}.",
     ]
     return "\n".join(lines)
 
 
 def recovered(row, now, run_url=None):
     lines = [
-        "On time again:",
+        f"{all_clear(row).capitalize()}:",
         "",
         *_lines(row, now, {GREEN, "yellow", UNKNOWN}),
     ]
@@ -109,7 +126,7 @@ def apply(gh, repo, status, now, run_url=None, dry_run=False, log=print, telegra
                     telegram.send(tg.opened(row, title(row, now), url, PAGE))
         else:
             issue = action[2]
-            log(f"closing #{issue['number']}: {row['name']} is on time again")
+            log(f"closing #{issue['number']}: {row['name']} is {all_clear(row)}")
             if not dry_run:
                 gh.comment(repo, issue["number"], recovered(row, now, run_url))
                 gh.close(repo, issue["number"])

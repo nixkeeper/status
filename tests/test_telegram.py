@@ -100,6 +100,8 @@ class Messages(unittest.TestCase):
 
     def test_closed_and_failed(self):
         self.assertIn("is on time again", telegram.closed(row(GREEN), "https://i"))
+        lists = {**row(GREEN), "parts": [{"what": "lists", "text": "x", "items": []}]}
+        self.assertIn("is fixed", telegram.closed(lists))
         self.assertIn(
             '<a href="https://run">the run</a>', telegram.check_failed("https://run")
         )

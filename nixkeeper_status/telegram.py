@@ -93,7 +93,8 @@ def opened(row, title, issue_url=None, page=None):
 
 
 def closed(row, issue_url=None):
-    text = f"{CLOSED} <b>{html.escape(row['name'])}</b> is on time again"
+    said = "fixed" if any("items" in p for p in row["parts"]) else "on time again"
+    text = f"{CLOSED} <b>{html.escape(row['name'])}</b> is {said}"
     return text + (f" ({_link(issue_url, 'the issue')})" if issue_url else "")
 
 

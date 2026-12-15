@@ -242,20 +242,16 @@ def _count(part, gh, cache):
     return _part("count", RED, text)
 
 
-# How many of a part's problems its text names; the rest are counted.
-PROBLEMS_SHOWN = 3
-
-
 def _problems(part, gh, cache):
+    """The problems a JSON field lists: counted in the part's text (short,
+    for an issue's title), each one in its "items" (for the issue's body
+    and the page)."""
     found = field(_read(gh, cache, part["url"]), part["field"]) or []
     what = part["what"]
     if not found:
-        return _part(what, GREEN, f"{what}: no problems")
-    named = "; ".join(found[:PROBLEMS_SHOWN])
-    more = len(found) - PROBLEMS_SHOWN
-    n = f"{len(found)} problem{'s' if len(found) > 1 else ''}"
-    text = f"{what}: {n}, {named}" + (f"; and {more} more" if more > 0 else "")
-    return _part(what, RED, text)
+        return {**_part(what, GREEN, "no problems"), "items": []}
+    text = f"{len(found)} problem{'s' if len(found) > 1 else ''}"
+    return {**_part(what, RED, text), "items": [str(p) for p in found]}
 
 
 def _ci(part, gh):

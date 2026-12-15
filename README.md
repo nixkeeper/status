@@ -41,7 +41,9 @@ trouble, not the part's). A row is as bad as its worst part.
 
 A row that turns red opens an issue here, labelled `status`, with what's
 wrong and links to its runs. It stays open while the row is late, and
-closes itself with a comment once it's on time again. Watching this
+closes itself with a comment once it's on time again (or, for the
+package lists' problems, fixed: the title counts them, the issue lists
+each on its own line). Watching this
 repository is all it takes to be told: GitHub sends issues by mail and to
 its mobile app. When GitHub can't be read for most rows, no issue opens or
 closes.
