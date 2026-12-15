@@ -107,11 +107,17 @@ class Apply(unittest.TestCase):
         self.assertIn("p29 is gone", body)
         self.assertNotIn("p30 is gone", body)
         self.assertIn(f"and 470 more, on the [status page]({issues.PAGE})", body)
+        # The count says how many there are, past the snapshot's ITEMS_KEPT
+        # (205: 30 listed, 175 more; nixkeeper/status#40's review).
+        kept = {**part, "items": found[:200], "count": 205}
+        body = issues.body({**red, "parts": [kept]}, NOW)
+        self.assertIn("and 175 more, on the [status page]", body)
+        self.assertIn("(its first 200)", body)
         # However long each one is.
         long = {**part, "items": ["x" * 100_000] * 500}
         body = issues.body({**red, "parts": [long]}, NOW)
         self.assertLess(len(body), 20_000)
-        self.assertIn("x" * (issues.ITEM_LENGTH - 1) + "…", body)
+        self.assertIn("x" * (check.ITEM_LENGTH - 1) + "…", body)
 
     def test_dry_run(self):
         gh = FakeGitHub()

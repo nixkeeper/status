@@ -210,9 +210,12 @@
     const text = esc(p.text).replace('{ago}', p.at ? ago(p.at) : '');
     const body = p.link ? `<a href="${esc(p.link)}">${text}</a>` : text;
     // A list of problems: each one under the count.
-    const items = Array.isArray(p.items) && p.items.length
-      ? `<ul class="items">${p.items.map((i) => `<li>${esc(i)}</li>`).join('')}</ul>`
-      : '';
+    // Only text: anything else in a feed is left out, not an error.
+    const list = Array.isArray(p.items) ? p.items.filter((i) => typeof i === 'string') : [];
+    const more = Number.isInteger(p.count) && p.count > list.length ? p.count - list.length : 0;
+    const lines = list.map((i) => `<li>${esc(i)}</li>`);
+    if (more) lines.push(`<li>and ${more.toLocaleString('en')} more</li>`);
+    const items = lines.length ? `<ul class="items">${lines.join('')}</ul>` : '';
     return `<li class="${p.state || 'note'}">${body}${items}</li>`;
   }
 

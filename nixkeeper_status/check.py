@@ -242,24 +242,29 @@ def _count(part, gh, cache):
     return _part("count", RED, text)
 
 
-# How many problems the snapshot keeps (the rest are counted): status.json
-# stays small whatever the data says.
+# How many problems the snapshot keeps, and how many characters of each:
+# status.json stays small (about 60 kB at most) whatever the data says.
 ITEMS_KEPT = 200
+ITEM_LENGTH = 300
+
+
+def shorten(text):
+    """A problem as one line of at most ITEM_LENGTH characters."""
+    text = " ".join(str(text).split())
+    return text if len(text) <= ITEM_LENGTH else text[: ITEM_LENGTH - 1] + "…"
 
 
 def _problems(part, gh, cache):
     """The problems a JSON field lists: counted in the part's text (short,
-    for an issue's title), each one in its "items" (for the issue's body
-    and the page), up to ITEMS_KEPT."""
+    for an issue's title) and its "count", each one in its "items" (for the
+    issue's body and the page), up to ITEMS_KEPT."""
     found = field(_read(gh, cache, part["url"]), part["field"]) or []
     what = part["what"]
     if not found:
-        return {**_part(what, GREEN, "no problems"), "items": []}
+        return {**_part(what, GREEN, "no problems"), "items": [], "count": 0}
     text = f"{len(found)} problem{'s' if len(found) > 1 else ''}"
-    items = [str(p) for p in found[:ITEMS_KEPT]]
-    if len(found) > ITEMS_KEPT:
-        items.append(f"and {len(found) - ITEMS_KEPT:,} more")
-    return {**_part(what, RED, text), "items": items}
+    items = [shorten(p) for p in found[:ITEMS_KEPT]]
+    return {**_part(what, RED, text), "items": items, "count": len(found)}
 
 
 def _ci(part, gh):

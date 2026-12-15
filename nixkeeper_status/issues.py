@@ -11,7 +11,7 @@ that's GitHub's trouble, not the rows'."""
 import re
 
 from . import telegram as tg
-from .check import GREEN, RED, UNKNOWN, text_of
+from .check import GREEN, ITEMS_KEPT, RED, UNKNOWN, shorten, text_of
 
 LABEL = "status"
 LABEL_COLOR = "d73a4a"
@@ -30,14 +30,6 @@ def row_of(issue):
 # and the status page lists them all. GitHub refuses a body over 65,536
 # characters, and a refused issue stops the check before its other rows.
 ITEMS_SHOWN = 30
-# And at most this many characters of each: 30 of them stay far under the
-# limit, whatever the data says.
-ITEM_LENGTH = 300
-
-
-def _item(text):
-    text = " ".join(str(text).split())  # one line, whatever it holds
-    return text if len(text) <= ITEM_LENGTH else text[: ITEM_LENGTH - 1] + "…"
 
 
 def _lines(row, now, states):
@@ -45,12 +37,18 @@ def _lines(row, now, states):
     for p in row["parts"]:
         if p["state"] in states:
             lines.append(f"- {text_of(p, now)}")
-            items = p.get("items") or []
-            lines += [f"  - {_item(item)}" for item in items[:ITEMS_SHOWN]]
-            if len(items) > ITEMS_SHOWN:
+            items = (p.get("items") or [])[:ITEMS_SHOWN]
+            # Each one cut at ITEM_LENGTH: 30 of them stay far under the limit.
+            lines += [f"  - {shorten(item)}" for item in items]
+            more = p.get("count", len(p.get("items") or [])) - len(items)
+            if more > 0:
                 lines.append(
-                    f"  - and {len(items) - ITEMS_SHOWN:,} more, on the "
-                    f"[status page]({PAGE})"
+                    f"  - and {more:,} more, on the [status page]({PAGE})"
+                    + (
+                        f" (its first {ITEMS_KEPT})"
+                        if p.get("count", 0) > ITEMS_KEPT
+                        else ""
+                    )
                 )
     return lines
 
