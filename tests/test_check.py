@@ -289,6 +289,12 @@ class Problems(unittest.TestCase):
         # Counted in the text (the issue's title), every one in the items.
         self.assertEqual(row["parts"][0]["text"], "5 problems")
         self.assertEqual(row["parts"][0]["items"], many)
+        # The snapshot keeps ITEMS_KEPT of them, and counts the rest.
+        lots = [f"p{i}" for i in range(check.ITEMS_KEPT + 5)]
+        row = one(self.part, FakeGitHub(files={self.URL: {"listProblems": lots}}))
+        items = row["parts"][0]["items"]
+        self.assertEqual(len(items), check.ITEMS_KEPT + 1)
+        self.assertEqual(items[-1], "and 5 more")
 
     def test_unreadable(self):
         self.assertEqual(one(self.part, FakeGitHub())["state"], check.UNKNOWN)

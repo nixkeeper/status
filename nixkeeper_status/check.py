@@ -242,16 +242,24 @@ def _count(part, gh, cache):
     return _part("count", RED, text)
 
 
+# How many problems the snapshot keeps (the rest are counted): status.json
+# stays small whatever the data says.
+ITEMS_KEPT = 200
+
+
 def _problems(part, gh, cache):
     """The problems a JSON field lists: counted in the part's text (short,
     for an issue's title), each one in its "items" (for the issue's body
-    and the page)."""
+    and the page), up to ITEMS_KEPT."""
     found = field(_read(gh, cache, part["url"]), part["field"]) or []
     what = part["what"]
     if not found:
         return {**_part(what, GREEN, "no problems"), "items": []}
     text = f"{len(found)} problem{'s' if len(found) > 1 else ''}"
-    return {**_part(what, RED, text), "items": [str(p) for p in found]}
+    items = [str(p) for p in found[:ITEMS_KEPT]]
+    if len(found) > ITEMS_KEPT:
+        items.append(f"and {len(found) - ITEMS_KEPT:,} more")
+    return {**_part(what, RED, text), "items": items}
 
 
 def _ci(part, gh):
