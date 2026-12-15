@@ -10,7 +10,7 @@ import sys
 from datetime import UTC, datetime
 
 from . import check, issues, telegram
-from .github import GitHub
+from .github import GitHub, Unavailable
 
 
 def main(argv=None, gh=None, now=None):
@@ -81,13 +81,19 @@ def main(argv=None, gh=None, now=None):
         if not repo:
             print("No GITHUB_REPOSITORY: no issues to open or close.", file=sys.stderr)
             return 2
-        issues.apply(
-            gh,
-            repo,
-            status,
-            now,
-            run_url,
-            dry_run=args.dry_run,
-            telegram=None if args.dry_run else telegram.Telegram.from_env(),
-        )
+        # status.json is written already: the workflow publishes it whatever
+        # happens here, and a failure here only fails the run.
+        try:
+            issues.apply(
+                gh,
+                repo,
+                status,
+                now,
+                run_url,
+                dry_run=args.dry_run,
+                telegram=None if args.dry_run else telegram.Telegram.from_env(),
+            )
+        except (issues.Failed, Unavailable) as e:
+            print(f"::error::The issues: {e}", file=sys.stderr)
+            return 1
     return 0

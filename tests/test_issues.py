@@ -5,6 +5,7 @@ import unittest
 from unittest import mock
 
 from nixkeeper_status import check, cli, issues
+from nixkeeper_status.github import Unavailable
 
 from .fakes import NOW, FakeGitHub, at
 
@@ -119,6 +120,35 @@ class Apply(unittest.TestCase):
         self.assertLess(len(body), 20_000)
         self.assertIn("x" * (check.ITEM_LENGTH - 1) + "…", body)
 
+    def test_refused_in_the_middle(self):
+        """GitHub refusing one row's issue leaves the others' to be done."""
+        gh = FakeGitHub(
+            issues=[issue(7, "c"), issue(8, "d")],
+            refuse={"b: last run 5.0 h ago: success", 7},
+        )
+        said = []
+        rows = [
+            row("a", check.RED),
+            row("b", check.RED),
+            row("c", check.GREEN),
+            row("d", check.GREEN),
+        ]
+        with self.assertRaises(issues.Failed) as raised:
+            issues.apply(gh, "r", status(*rows), NOW, log=said.append)
+        self.assertEqual(
+            [d[:2] for d in gh.done if d[0] != "comment"],
+            [
+                ("label", "status"),
+                ("create", "a: last run 5.0 h ago: success"),
+                ("close", 8),
+            ],
+        )
+        self.assertEqual(len(raised.exception.failures), 2)
+        errors = [s for s in said if s.startswith("::error::")]
+        self.assertEqual(len(errors), 2)
+        self.assertIn("opening b's issue", errors[0])
+        self.assertIn("closing #7 (c)", errors[1])
+
     def test_dry_run(self):
         gh = FakeGitHub()
         said = []
@@ -156,3 +186,33 @@ class Cli(unittest.TestCase):
         self.assertEqual(written["checkedAt"], NOW.isoformat())
         # Nothing readable: no issue opened.
         self.assertEqual(gh.done, [])
+
+    def check(self, gh):
+        """Runs the check with --issues; returns its exit code and the
+        status.json it wrote."""
+        with (
+            tempfile.TemporaryDirectory() as out,
+            mock.patch.dict(os.environ, {"GITHUB_REPOSITORY": "nixkeeper/status"}),
+            mock.patch("builtins.print"),
+        ):
+            code = cli.main(["check", "--out", out, "--issues"], gh=gh, now=NOW)
+            with open(os.path.join(out, "status.json")) as f:
+                return code, json.load(f)
+
+    def test_refused_issue(self):
+        """status.json is written before the issues, so the workflow
+        publishes it even when one is refused; the run still fails."""
+        red = row("a", check.RED)
+        gh = FakeGitHub(refuse={issues.title(red, NOW)})
+        with mock.patch.object(issues, "plan", return_value=[("open", red)]):
+            code, written = self.check(gh)
+        self.assertEqual(code, 1)
+        self.assertEqual(written["checkedAt"], NOW.isoformat())
+
+    def test_issues_unreadable(self):
+        gh = FakeGitHub()
+        gh.open_issues = mock.Mock(side_effect=Unavailable("api.github.com: 502"))
+        with mock.patch.object(issues, "plan", return_value=[]):
+            code, written = self.check(gh)
+        self.assertEqual(code, 1)
+        self.assertEqual(written["checkedAt"], NOW.isoformat())
