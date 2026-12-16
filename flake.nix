@@ -55,6 +55,33 @@
       {
         formatter = treefmt.config.build.wrapper;
 
+        # The tests' coverage, for Codecov: the same tests as checks.tests,
+        # under coverage.py (its settings: pyproject.toml's [tool.coverage.*]).
+        # It writes coverage.xml at the top of its output, with paths relative
+        # to the checkout; CI uploads it. checks.tests decides whether the
+        # tests pass.
+        packages.coverage =
+          pkgs.runCommand "nixkeeper-status-coverage"
+            {
+              nativeBuildInputs = [ (pkgs.python3.withPackages (ps: [ ps.coverage ])) ];
+              src = lib.fileset.toSource {
+                root = ./.;
+                fileset = lib.fileset.unions [
+                  ./nixkeeper_status
+                  ./tests
+                  ./pyproject.toml
+                ];
+              };
+            }
+            ''
+              mkdir -p $out
+              cd $src
+              export COVERAGE_FILE=$TMPDIR/.coverage # the source is read-only
+              coverage run -m unittest discover -s tests -t . -v
+              coverage xml -o $out/coverage.xml
+              coverage report --format=total | sed 's/^/Total coverage: /; s/$/%/'
+            '';
+
         # `nix run`: checks every row and writes data/status.json, as the
         # workflow does (without --issues: none opened or closed).
         apps.default = {
