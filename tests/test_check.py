@@ -263,6 +263,50 @@ class Count(unittest.TestCase):
             self.assertEqual(row["state"], check.YELLOW, history)
 
 
+class Channel(unittest.TestCase):
+    PART = checks.channel("nixos-unstable", 5 * 24)
+
+    def part(self, answer):
+        row = one(self.PART, FakeGitHub(files={self.PART["url"]: answer}))
+        return row["parts"][0]
+
+    def moved(self, hours_ago):
+        moved = str(NOW.timestamp() - hours_ago * 3600)
+        value = [NOW.timestamp(), moved]
+        return self.part({"data": {"result": [{"value": value}]}})
+
+    def test_on_time(self):
+        found = self.moved(5 * 24)
+        self.assertEqual(found["state"], "green")
+        self.assertEqual(
+            check.text_of(found, NOW), "nixos-unstable last moved 5 days ago"
+        )
+
+    def test_late_but_never_an_issue(self):
+        found = self.moved(7 * 24)
+        self.assertEqual(found["state"], "yellow")
+        self.assertEqual(
+            check.text_of(found, NOW),
+            "nixos-unstable last moved 7 days ago, but it's expected within "
+            "5 days: updates merged since aren't in the counts",
+        )
+        self.assertEqual(self.moved(60 * 24)["state"], "yellow")
+
+    def test_another_shape(self):
+        for answer in (
+            {"data": {"result": []}},
+            {"data": {"result": [{"value": [0, "?"]}]}},
+            {"error": "bad query"},
+            [],
+        ):
+            with self.subTest(answer=answer):
+                self.assertEqual(self.part(answer)["state"], "unknown")
+
+    def test_unreadable(self):
+        found = self.part(Unavailable("prometheus.nixos.org: 502", 502))
+        self.assertEqual(found["state"], "unknown")
+
+
 class Problems(unittest.TestCase):
     """The package lists' problems, 2026-10-20: a list naming a package
     nixpkgs had removed."""
@@ -408,7 +452,7 @@ class Rows(unittest.TestCase):
         ids = [r["id"] for r in checks.ROWS]
         self.assertEqual(len(ids), len(set(ids)))
         kinds = {"run", "data", "note", "ci", "started", "expiry", "problems"}
-        kinds |= {"source", "count"}
+        kinds |= {"source", "count", "channel"}
         for row in checks.ROWS:
             self.assertIn(row["group"], checks.GROUPS)
             for part in row["parts"]:

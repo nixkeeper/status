@@ -242,6 +242,25 @@ def _count(part, gh, cache):
     return _part("count", RED, text)
 
 
+def _channel(part, gh, now, cache):
+    """When a channel last moved, from a Prometheus query's answer."""
+    name = part["name"]
+    try:
+        _, moved = _read(gh, cache, part["url"])["data"]["result"][0]["value"]
+        at = datetime.fromtimestamp(float(moved), UTC)
+    except (IndexError, KeyError, OverflowError, TypeError, ValueError):
+        # No such channel, or another shape.
+        return _part("channel", UNKNOWN, f"{name}: no update time found")
+    state = by_age(hours_since(at, now), part["green"], None)
+    text = f"{name} last moved {{ago}}"
+    if state != GREEN:
+        text += (
+            f", but it's expected within {expected(part['green'])}: updates merged "
+            "since aren't in the counts"
+        )
+    return _part("channel", state, text, at)
+
+
 # How many problems the snapshot keeps, and how many characters of each:
 # status.json stays small (about 60 kB at most) whatever the data says.
 ITEMS_KEPT = 200
@@ -358,6 +377,8 @@ def check_row(row, gh, now, cache, before=None):
                 found = _source(part, gh, cache, before or {})
             elif kind == "count":
                 found = _count(part, gh, cache)
+            elif kind == "channel":
+                found = _channel(part, gh, now, cache)
             elif kind == "ci":
                 found = _ci(part, gh)
             elif kind == "started":
