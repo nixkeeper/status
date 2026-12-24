@@ -36,10 +36,16 @@ Kinds of parts:
   2026-11-30 to 12-03, when the security tracker's format changed). From
   2026-10-19 on, the counts below were never over 9.5% away on their own.
   A change that's real becomes the median in a week, and the issue closes.
+- channel: when a nixpkgs channel last moved, from NixOS's own monitoring.
+  Late is yellow, never an issue: it waits on Hydra, not on nixkeeper. But
+  while it's stuck, the updates merged into nixpkgs don't reach the page and
+  its outdated packages add up (11,164 to 13,108, 2026-12-16 to 24).
 - problems: a list of mistakes in a JSON field (the package lists'
   listProblems, which the sync writes when a list names something that's
   gone): any at all is an issue, none is on time.
 """
+
+import urllib.parse
 
 DASHBOARD = "https://nixkeeper.com/data/"
 
@@ -96,6 +102,17 @@ def source(key, label, say, optional=False):
 def count(key, label, limit=15):
     """A total (key, in history.json's points) against its last two weeks."""
     return {"kind": "count", "key": key, "label": label, "limit": limit}
+
+
+def channel(name, green):
+    """When a nixpkgs channel last moved, late after green hours."""
+    query = urllib.parse.quote(f'channel_update_time{{channel="{name}"}}')
+    return {
+        "kind": "channel",
+        "name": name,
+        "url": f"https://prometheus.nixos.org/api/v1/query?query={query}",
+        "green": green,
+    }
 
 
 def _n(x):
@@ -167,6 +184,10 @@ ROWS = [
             count("failed", "failed"),
             count("updateFailures", "failed updates"),
             count("vulnerable", "vulnerable"),
+            # The channel the sync reads, here as it moves these counts, and
+            # an issue about them then says so. In the year to 2026-12-24 it
+            # moved every 2 days (the median), and at most 9.6 days apart.
+            channel("nixos-unstable", 5 * 24),
         ],
     },
     {

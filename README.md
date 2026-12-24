@@ -31,6 +31,9 @@ Every hour, [`check.yml`](.github/workflows/check.yml) looks at each row of
 - **the counts** on nixkeeper's page (packages, outdated, failed,
   vulnerable...): one far from its last two weeks is red, as the data may be
   wrong even when every run passes;
+- **the nixpkgs channel** the page reads (`nixos-unstable`), beside the
+  counts: yellow when it hasn't moved for 5 days, as updates merged since
+  don't show on the page. Never red: it waits on Hydra;
 - and backlogs worth seeing (logs or diffs still to read), never late.
 
 Each part says when it's late, from a week of real runs: green is on time,
