@@ -19,8 +19,8 @@ Every hour, [`check.yml`](.github/workflows/check.yml) looks at each row of
   GitHub, whose own schedules come hours late when it's busy);
 - **tests on main** in every repository;
 - **tokens**: the security tracker's (it renews itself), start-runs',
-  digest-versions' GitLab token and team-boards' (renewed by hand), before
-  they expire;
+  digest-prs' and digest-versions' GitHub tokens, digest-versions' GitLab
+  token and team-boards' (renewed by hand), before they expire;
 - **package lists**: mistakes the sync found in them, such as a list
   naming a package nixpkgs no longer has: any is red;
 - what nixkeeper's last sync read from each source (Repology's projects,
