@@ -142,6 +142,11 @@ GITLAB_TOKEN_EXPIRES = "2027-10-27"
 # team-boards' BOARD_TOKEN (a classic one, project and public_repo) expires
 # on this day, also written here. Update it with the token.
 BOARD_TOKEN_EXPIRES = "2027-03-13"
+# digest-prs' and digest-versions' tokens (fine-grained ones, read-only on
+# public repositories) expire on these days, also written here. Update them
+# with the tokens.
+PRS_TOKEN_EXPIRES = "2027-10-01"
+VERSIONS_TOKEN_EXPIRES = "2027-10-01"
 
 ROWS = [
     # Runs and data.
@@ -460,6 +465,26 @@ ROWS = [
         "link": "https://github.com/settings/tokens",
         "parts": [
             {"kind": "expiry", "date": BOARD_TOKEN_EXPIRES, "green": 21, "red": 7},
+        ],
+    },
+    {
+        "id": "prs-token",
+        "group": "tokens",
+        "name": "digest-prs' GitHub token",
+        "every": "renewed by hand",
+        "link": "https://github.com/settings/personal-access-tokens",
+        "parts": [
+            {"kind": "expiry", "date": PRS_TOKEN_EXPIRES, "green": 21, "red": 7},
+        ],
+    },
+    {
+        "id": "versions-token",
+        "group": "tokens",
+        "name": "digest-versions' GitHub token",
+        "every": "renewed by hand",
+        "link": "https://github.com/settings/personal-access-tokens",
+        "parts": [
+            {"kind": "expiry", "date": VERSIONS_TOKEN_EXPIRES, "green": 21, "red": 7},
         ],
     },
 ]
