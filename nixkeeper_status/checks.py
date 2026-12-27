@@ -135,7 +135,7 @@ HOURLY_DIGESTS = [
 
 # start-runs' token (a fine-grained one, Actions: read and write) expires on
 # this day: written here, as nothing publishes it. Update it with the token.
-START_RUNS_TOKEN_EXPIRES = "2027-01-04"
+START_RUNS_TOKEN_EXPIRES = "2027-10-14"
 # digest-versions' GitLab token (read_api, for gitlab.com) expires on this
 # day, also written here. Update it with the token.
 GITLAB_TOKEN_EXPIRES = "2027-10-27"
